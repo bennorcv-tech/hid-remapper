@@ -115,13 +115,9 @@ static_assert(sizeof(configuration_descriptors) / sizeof(configuration_descripto
 
 char const* string_desc_arr[] = {
     (const char[]){ 0x09, 0x04 },  // 0: is supported language is English (0x0409)
-#ifdef PICO_RP2350
-    "RP2350",  // 1: Manufacturer
-#else
-    "RP2040",  // 1: Manufacturer
-#endif
-    "HID Remapper XXXX",  // 2: Product
-    "123456789012",       // 3: Serial Number
+    "Generic",  // 1: Manufacturer
+    "USB HID Device",   // 2: Product (mouse mode overrides this below)
+    "0000000000000000",  // 3: Serial Number (full board ID in hexadecimal)
 };
 
 // Invoked when received GET DEVICE DESCRIPTOR
@@ -156,7 +152,7 @@ uint8_t const* tud_hid_descriptor_report_cb(uint8_t itf) {
 
 static uint16_t _desc_str[32];
 
-const char id_chars[33] = "0123456789ABCDEFGHIJKLMNOPQRSTUV";
+static constexpr char serial_hex_chars[] = "0123456789ABCDEF";
 
 // Invoked when received GET STRING DESCRIPTOR request
 // Application return pointer to descriptor, whose contents must exist long enough for transfer to complete
@@ -174,6 +170,9 @@ uint16_t const* tud_descriptor_string_cb(uint8_t index, uint16_t langid) {
             return NULL;
 
         const char* str = string_desc_arr[index];
+        if (index == 2 && our_descriptor->idx == 6) {
+            str = "USB Optical Mouse";
+        }
 
         // Cap at max char
         chr_count = strlen(str);
@@ -185,17 +184,11 @@ uint16_t const* tud_descriptor_string_cb(uint8_t index, uint16_t langid) {
             _desc_str[1 + i] = str[i];
         }
 
-        if (index == 2) {
-            uint64_t unique_id = get_unique_id();
-            for (uint8_t i = 0; i < 4; i++) {
-                _desc_str[1 + chr_count - 4 + i] = id_chars[(unique_id >> (15 - i * 5)) & 0x1F];
-            }
-        }
-
         if (index == 3) {
-            uint64_t unique_id = get_unique_id();
-            for (uint8_t i = 0; i < 12; i++) {
-                _desc_str[1 + i] = id_chars[(unique_id >> (55 - i * 5)) & 0x1F];
+            // Preserve all 64 bits of the hardware ID, including leading zeroes.
+            const uint64_t unique_id = get_unique_id();
+            for (uint8_t i = 0; i < 16; i++) {
+                _desc_str[1 + i] = serial_hex_chars[(unique_id >> (60 - 4 * i)) & 0x0F];
             }
         }
     }
