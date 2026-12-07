@@ -647,4 +647,7 @@ Object.assign(usages[4], common_target_usages);
 Object.assign(usages[5], common_target_usages);
 usages[1] = usages[0]; // absolute mouse & keyboard is the same as regular mouse & keyboard
 
+// Profile 6 exposes only the relative mouse usages plus internal mapping targets.
+usages[6] = { ...usages.source_0, ...common_target_usages };
+
 export default usages;

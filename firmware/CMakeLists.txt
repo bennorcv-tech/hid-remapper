@@ -74,6 +74,8 @@ target_link_libraries(remapper
     usb_midi_host
 )
 
+# The remapper uses TinyUSB HID for data and configuration, not USB CDC stdio.
+pico_enable_stdio_usb(remapper 0)
 pico_set_binary_type(remapper copy_to_ram)
 if(PICO_PLATFORM STREQUAL "rp2040")
     pico_set_linker_script(remapper ${CMAKE_CURRENT_LIST_DIR}/remapper_single.ld)
