@@ -123,6 +123,18 @@ char const* string_desc_arr[] = {
 // Invoked when received GET DEVICE DESCRIPTOR
 // Application return pointer to descriptor
 uint8_t const* tud_descriptor_device_cb() {
+    // Reset the default IDs on every descriptor request.
+    desc_device.idVendor = USB_VID;
+    desc_device.idProduct = USB_PID;
+#if defined(FEATHER_DEFAULT_MOUSE_MODE)
+    // pid.codes shared test VID/PID: private, in-house USB testing only.
+    // Not globally unique; never use on distributed, sold or manufactured devices.
+    // https://pid.codes/1209/0001/
+    if (our_descriptor->idx == 6) {
+        desc_device.idVendor = 0x1209;
+        desc_device.idProduct = 0x0001;
+    }
+#endif
     if ((our_descriptor->vid != 0) && (our_descriptor->pid != 0)) {
         desc_device.idVendor = our_descriptor->vid;
         desc_device.idProduct = our_descriptor->pid;
